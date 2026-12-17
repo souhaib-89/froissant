@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Froissant — Flaky outside. Cold within.</title>
+<meta name="claude:search" content="A scroll-animated landing page for a croissant ice-cream dessert brand. One pinned croissant performs the whole story while the sections slide under it: it splits open like a clam, two scoops of vanilla ice cream drop in, a stream of chocolate pours over it, it presses shut, sinks onto a plate and is cut with a knife before a hard cut to the croissant sliced in half. Warm cream and chocolate-brown palette, large serif headlines, product-showcase style.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#F4EADB; --ink:#3A2418; --light:#F7EBDA; --choco-2:#4A2E1F;
+    --serif:"Source Serif 4",Georgia,serif; --sans:"Inter",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--sans);color:var(--ink);background:var(--cream);overflow-x:clip;-webkit-font-smoothing:antialiased}
+  img{display:block;user-select:none;-webkit-user-drag:none}
+
+  /* header */
+  header{position:fixed;inset:0 0 auto 0;z-index:60;height:clamp(56px,10.6vh,110px);display:flex;align-items:center;padding:0 6.2vw;transition:color .3s}
+  .logo{font-family:var(--serif);font-size:clamp(20px,2.95vw,40px);font-weight:500;letter-spacing:.01em;margin-right:auto;color:inherit;text-decoration:none}
+  nav{display:flex;gap:3.7vw;font-size:clamp(12px,1.5vw,20px);margin-right:3.9vw}
+  nav a{color:inherit;text-decoration:none;opacity:.85;position:relative;padding:4px 0}
+  nav a.active::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:1.5px;background:currentColor}
+  .signup{border:1.3px solid currentColor;border-radius:999px;padding:.55em 1.5em;font-size:clamp(11px,1.32vw,18px);margin-right:2.5vw;color:inherit;text-decoration:none}
+  .icon-btn{width:clamp(16px,1.9vw,26px);height:clamp(16px,1.9vw,26px);display:grid;place-items:center;position:relative} .icon-btn+.icon-btn{margin-left:2.7vw}
+  .icon-btn svg{width:100%;height:100%}
+  .badge{position:absolute;top:-6px;right:-7px;width:15px;height:15px;border-radius:50%;background:var(--ink);color:var(--light);font-size:9px;display:grid;place-items:center;font-weight:600}
+  header.dark{color:var(--light)} header.dark .badge{background:var(--light);color:var(--ink)}
+
+  /* scroll track + pinned viewport */
+  #track{position:relative}
+  #view{position:sticky;top:0;height:100vh;overflow:hidden;background:#EEDDC2}
+  .panel{position:absolute;left:0;top:0;width:100%;height:100vh;overflow:hidden;will-change:transform}
+  .copy{position:absolute;left:5.7vw;top:50%;transform:translateY(-50%);max-width:44vw;z-index:5}
+  h1,h2{font-family:var(--serif);font-weight:500;line-height:.86;letter-spacing:-.012em;text-transform:uppercase}
+  h1{font-size:min(10.58vw,14.18vh);line-height:.839;letter-spacing:-.03em} h2{font-size:min(9.69vw,12.99vh);line-height:.874}
+  .copy p{font-size:max(12px,min(1.38vw,1.85vh));line-height:1.65;margin:3.2vh 0 4.4vh;max-width:34vw;opacity:.85}
+  .btn{display:inline-block;background:var(--choco-2);color:var(--light);border-radius:999px;padding:13px 28px;font-size:14px;font-weight:500;text-decoration:none;transition:transform .25s,background .25s}
+  .btn:hover{transform:translateY(-2px);background:#2d1a10}
+  .btn.light{background:var(--light);color:var(--ink)}
+  .chev{position:absolute;right:2.2vw;top:50%;width:30px;height:30px;transform:translateY(-50%);z-index:5;opacity:.75}
+  .dots{position:absolute;left:50%;bottom:9vh;transform:translateX(-50%);display:flex;gap:10px;z-index:5}
+  .dots i{width:26px;height:2px;background:currentColor;opacity:.25;border-radius:2px} .dots i.on{opacity:.9}
+
+  #hero{height:90vh;background:linear-gradient(180deg,#F1E2CA,#EEDDC2);z-index:2}
+  #hero .dots{bottom:3.5vh} #hero .chev{top:50vh}
+  #cold{height:105vh;background:var(--cream)}
+  #dipped{height:117vh;background:radial-gradient(ellipse 79% 60.7% at 50% 47%,#6E4630 0%,#5A3826 45%,#47291B 100%);color:var(--light)}
+  #sealed{height:68.7vh;background:linear-gradient(180deg,#A98470,#A07A65);color:var(--light)}
+  #break{background:var(--cream);box-shadow:0 -7.2vh 0 var(--cream)}
+  #final{background:radial-gradient(ellipse 60% 70% at 100% 20%,rgba(190,165,135,.45),transparent 70%),linear-gradient(180deg,#E3D2B9 0%,#E8DBC8 60%,#E5D8C7 100%);visibility:hidden;z-index:30}
+
+  .floor-shadow{position:absolute;left:50vw;top:80vh;width:34vw;height:6vh;border-radius:50%;background:radial-gradient(closest-side,rgba(90,60,30,.3),transparent);filter:blur(7px)}
+  .arch{position:absolute;left:50vw;top:22vh;width:29vw;height:90vh;border-radius:14.5vw 14.5vw 0 0;background:#EBD9BF}
+  .butter{position:absolute;left:59vw;top:68vh;width:13vw;filter:drop-shadow(0 18px 18px rgba(80,55,20,.18))}
+  .snow{position:absolute;z-index:6;color:#C9D9E8;pointer-events:none}
+  .snow svg{width:100%;height:100%;filter:drop-shadow(0 2px 3px rgba(80,110,140,.25))}
+  .snow.blur{filter:blur(3px);opacity:.75}
+  #dipped .copy{left:50%;top:6.3vh;transform:translateX(calc(-50% - .6vw));text-align:left;max-width:none;width:max-content;z-index:1}
+  #dipped h2{font-size:min(13.03vw,17.46vh);line-height:.836}
+  #dipped .btn{display:none}
+  #dipped .dots{bottom:24.5vh}
+  .curl{position:absolute;z-index:6;filter:drop-shadow(0 14px 16px rgba(20,8,2,.35))}
+  #hero .copy{top:22.4vh;transform:none} #cold .copy{top:23.3vh;transform:none} #cold h2{letter-spacing:-.035em}
+  #break h2{font-size:min(10.36vw,13.88vh);line-height:.857;letter-spacing:.008em}
+  #sealed .copy{top:13.7vh;transform:none} #sealed h2{font-size:min(9.8vw,13.13vh);line-height:.899}
+  .ring{position:absolute;border-radius:50%;z-index:1;transform:translate(-50%,-50%)}
+  .ring svg.label{position:absolute;inset:-4%;width:108%;height:108%;z-index:3;overflow:visible}
+  .ring svg.label text{font-family:var(--serif);font-size:6.6px;font-weight:500;letter-spacing:.45px;text-transform:uppercase}
+  .ring img{position:absolute;z-index:2}
+  .dollop{position:absolute;border-radius:50%;z-index:2;background:radial-gradient(circle at 40% 35%,#FBF3E6,#EAD9BE 70%,#DCC6A4);box-shadow:0 10px 18px rgba(120,90,50,.18)}
+  /* the plate is sized and placed from the croissant's resting pose in the script; --wall is its visible side, --rim its raw edge */
+  .plate{position:absolute;left:0;top:0;width:0;height:0;z-index:2;--wall:0px;--rim:3px}
+  .plate::before,.plate::after{content:'';position:absolute;left:0;width:100%;height:calc(100% - var(--wall));border-radius:50%}
+  .plate::before{top:var(--wall);background:linear-gradient(180deg,transparent 72%,rgba(80,60,40,.2) 100%),linear-gradient(90deg,#E0D6CA 0%,#D7CBBC 36%,#C5B5A2 70%,#AA9882 100%);
+    box-shadow:inset 0 calc(var(--rim) * -.45) calc(var(--rim) * .6) rgba(80,58,38,.4),calc(var(--wall) * .4) calc(var(--wall) * .9) calc(var(--wall) * 1.4) rgba(95,70,42,.27)}
+  /* top: a raised lip (a band proportional to the radius, so wider at the sides as in perspective) round a glazed well lit from the upper left */
+  .plate::after{top:0;box-shadow:inset 0 0 0 calc(var(--rim) * .32) #9C8670;
+    background:radial-gradient(farthest-side,transparent 95.2%,#B9A895 96%,#DDD2C4 97.3%,#CDBEAC 99%,#A48E78 100%),
+      radial-gradient(ellipse 72% 80% at 37% 34%,#ECE8E2 0%,#E4DFD8 48%,#D9D2C9 82%,#CFC7BB 100%)}
+  #landShadow{position:absolute;z-index:3;border-radius:50%;background:radial-gradient(closest-side,rgba(60,35,15,.42),rgba(60,35,15,.12) 60%,transparent);filter:blur(5px);opacity:0;pointer-events:none}
+  #final .copy{top:10.8vh;transform:none;max-width:80vw}
+  #final h2{font-size:min(8.46vw,11.34vh);line-height:.9}
+  #final .btn{margin-top:30px}
+  .cut{position:absolute;left:50%;bottom:-2vh;width:min(116vw,155vh);transform-origin:50% 80%;
+    -webkit-mask-image:radial-gradient(ellipse 70% 80% at 50% 62%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 70% 80% at 50% 62%,#000 62%,transparent 100%)}
+
+  /* the croissant: one stage, stacked and aligned layers */
+  #stage{position:absolute;left:0;top:0;z-index:20;pointer-events:none;will-change:transform}
+  #stage .G,#stage .L{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0}
+  #stage .L{opacity:0;will-change:transform,opacity}
+  #stageIn{transform-origin:50% 92% !important}
+  #glob{position:absolute;left:63%;top:17%;width:19%;height:14%;opacity:0;transform-origin:50% 30%;
+    border-radius:52% 48% 44% 56%/58% 62% 38% 42%;
+    background:radial-gradient(ellipse 26% 20% at 36% 28%,rgba(255,224,196,.6),transparent 72%),radial-gradient(ellipse 60% 70% at 50% 38%,#6d3d22 0%,#4b2614 52%,#2a1208 100%);
+    box-shadow:0 .4vw .9vw rgba(25,8,0,.35)}
+  #drip{position:absolute;left:54.6%;top:96%;width:1.7%;height:0;opacity:0;transform:translateX(-50%);
+    border-radius:40% 40% 50% 50%/10% 10% 30% 30%;background:linear-gradient(90deg,#2a1208,#6a3b20 45%,#3a1a0c)}
+  #puddle{position:absolute;left:55%;top:99%;width:0;height:0;transform:translate(-50%,-50%);border-radius:50%;
+    background:radial-gradient(ellipse at 45% 35%,#6a3b20,#3a1a0c 60%,#24100a)}
+  #ooze{position:absolute;width:0;height:0;transform:translate(-50%,-60%);border-radius:48% 52% 46% 54%/55% 55% 45% 45%;
+    background:radial-gradient(ellipse at 42% 35%,#FFFCF5,#F3E9D7 55%,#E2D2B8);box-shadow:0 2px 6px rgba(90,60,30,.25)}
+  #ribbon{position:absolute;left:0;top:0;width:100%;height:100%;z-index:21;pointer-events:none;overflow:visible;opacity:0}
+  #stream{position:absolute;left:0;top:0;z-index:19;pointer-events:none;opacity:0;width:20px;
+    background:linear-gradient(90deg,#2a130a 0%,#5a311b 14%,#8a5634 30%,#c08a62 38%,#8d5835 46%,#5d331c 66%,#3b1c0e 86%,#24100a 100%);
+    border-radius:0 0 999px 999px;transform-origin:50% 0}
+  .knife{position:absolute;z-index:21;left:0;top:0;max-width:none;opacity:0;pointer-events:none;transform-origin:0 0;will-change:transform,opacity;filter:drop-shadow(0 .45vw .55vw rgba(70,45,20,.22))}
+  #knifeIn{filter:brightness(.38) sepia(.65) saturate(1.5)}
+
+  .chat{position:fixed;right:26px;bottom:26px;width:52px;height:52px;border-radius:50%;background:#B9805E;z-index:60;display:grid;place-items:center;box-shadow:0 8px 24px rgba(60,30,10,.3);color:#fff}
+  .chat svg{width:22px;height:22px}
+  footer{background:var(--choco-2);color:var(--light);padding:60px 5.5vw;display:flex;justify-content:space-between;align-items:end;gap:2rem;flex-wrap:wrap}
+  footer .logo{font-size:40px} footer small{opacity:.6;font-size:13px}
+
+  @media (max-width:820px){
+    nav,.signup{display:none}
+    h1{font-size:min(14vw,9vh)} h2,#final h2{font-size:min(12.5vw,8vh)}
+    #dipped h2{font-size:min(13vw,8.5vh)}
+    .copy{max-width:88vw;top:12vh;transform:none}
+    .copy p{font-size:14px;margin:14px 0 18px}
+    #hero .copy,#cold .copy{top:12vh}
+    #sealed h2,#break h2{font-size:min(12.5vw,8vh);line-height:.9} h1,h2{line-height:.92}
+    .copy p{max-width:none;font-size:14px}
+    #sealed .copy{top:auto;bottom:6vh}
+    #dipped .copy{top:11vh;left:0;right:0;transform:none;width:auto;text-align:center}
+    .arch{left:34vw;width:60vw;top:44vh;border-radius:30vw 30vw 0 0}
+    .butter{left:56vw;width:26vw;top:78vh}
+    .floor-shadow{left:22vw;top:84vh;width:60vw}
+    .ring,.dollop{display:none}
+    .chev{display:none}
+  }
+</style>
+</head>
+<body>
+<!-- vertical motion blur, driven from the script -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="mblur" x="-2%" y="-25%" width="104%" height="150%"><feGaussianBlur id="mblurN" stdDeviation="0 0"/></filter>
+  <filter id="sblur" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur id="sblurN" stdDeviation="0 0"/></filter>
+</svg>
+
+<header id="hdr">
+  <a class="logo" href="#" data-go="0">FROISSANT</a>
+  <nav>
+    <a href="#" data-go="1">Flavors</a><a href="#" data-go="2">Craft</a><a href="#" data-go="3">Layers</a><a href="#" data-go="4">Maison</a>
+  </nav>
+  <a class="signup" href="#" data-go="5">Sign Up</a>
+  <span class="icon-btn" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+  <span class="icon-btn" aria-label="Cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="badge">2</span></span>
+</header>
+
+<div id="track">
+ <div id="view">
+
+  <section class="panel" id="hero">
+    <div class="copy">
+      <h1>Flaked<br>to<br>indulge</h1>
+      <p>Premium butter-rich croissants, laminated by hand over three days, baked until every layer shatters.</p>
+      <a class="btn" href="#" data-go="1">Learn More</a>
+    </div>
+    <div class="floor-shadow" id="heroShadow"></div>
+    <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="m9 5 7 7-7 7"/></svg>
+    <div class="dots"><i class="on"></i><i></i><i></i></div>
+  </section>
+
+  <section class="panel" id="cold">
+    <div class="arch"></div>
+    <img class="butter" id="butter" src="img/butter.webp" alt="">
+    <div class="copy">
+      <h2>Cold<br>meets<br>butter</h2>
+      <p>Our signature vanilla ivoire ice cream, folded into warm flaky layers. Madagascar vanilla, cultured cream, a whisper of sea salt.</p>
+      <a class="btn" href="#" data-go="2">Vanilla Ivoire</a>
+    </div>
+    <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="m9 5 7 7-7 7"/></svg>
+  </section>
+
+  <section class="panel" id="dipped">
+    <div class="copy"><h2>Dipped in<br>darkness</h2></div>
+    <a class="btn" href="#" data-go="3">Pour Yours</a>
+    <div class="dots"><i></i><i class="on"></i><i></i><i></i></div>
+  </section>
+
+  <section class="panel" id="sealed">
+    <div class="ring" style="left:71.6vw;top:42.4vh;width:min(40.3vw,54vh);height:min(40.3vw,54vh);background:#8E6853">
+      <svg class="label" viewBox="0 0 100 100"><defs><path id="arc1" d="M50,50 m-46,0 a46,46 0 1,1 92,0 a46,46 0 1,1 -92,0"/></defs>
+        <text fill="#5B3A28"><textPath href="#arc1" startOffset="27%">The Cocoa</textPath></text></svg>
+      <img src="img/c0.webp" alt="" style="width:97%;left:1.5%;top:16.7%;transform:rotate(3deg)">
+    </div>
+    <div class="copy">
+      <h2>Sealed in<br>layers</h2>
+      <p>Dark chocolate ganache and vanilla ice cream, locked between golden layers. Every bite, everything at once.</p>
+      <a class="btn light" href="#" data-go="4">Find Yours</a>
+    </div>
+    <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="m9 5 7 7-7 7"/></svg>
+  </section>
+
+  <section class="panel" id="break">
+    <div class="ring" style="left:74.1vw;top:29.2vh;width:min(35.6vw,47.7vh);height:min(35.6vw,47.7vh);background:#EEDCC2">
+      <svg class="label" viewBox="0 0 100 100"><defs><path id="arc2" d="M50,50 m-46,0 a46,46 0 1,1 92,0 a46,46 0 1,1 -92,0"/></defs>
+        <text fill="#5B3A28"><textPath href="#arc2" startOffset="20.5%">Premium Plate</textPath></text></svg>
+      <img src="img/c4.webp" alt="" style="width:73%;left:13.5%;top:25%;transform:rotate(28deg)">
+    </div>
+    <div class="dollop" style="left:56.7vw;top:40vh;width:min(10.4vw,13.9vh);height:min(10.4vw,13.9vh)"></div>
+    <div class="plate"></div>
+    <div id="landShadow"></div>
+    <div class="copy" style="top:6.5vh;transform:none">
+      <h2>Made to<br>break</h2>
+      <p>The premium plate: a croissant built to be cut open, so the cold centre and dark cocoa can spill across the plate.</p>
+      <a class="btn" href="#" data-go="5">Book More</a>
+    </div>
+    <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="m9 5 7 7-7 7"/></svg>
+  </section>
+
+  <section class="panel" id="final">
+    <img class="cut" id="cut" src="img/c5.webp" alt="A croissant cut in half revealing vanilla ice cream and dark chocolate inside">
+    <div class="copy" id="finalCopy">
+      <h2>Flaky outside.<br>Cold within.</h2>
+      <a class="btn" href="#" data-go="0">Order Now</a>
+    </div>
+    <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="m9 5 7 7-7 7"/></svg>
+  </section>
+
+  <div id="stream"></div>
+  <!-- a hand holding a table knife (photo, background keyed out); blade tip at (0.97%, 99.24%), blade axis 130.5° -->
+  <img class="knife" id="knife" src="img/knife_hand.webp" alt="" aria-hidden="true" decoding="async">
+  <img class="knife" id="knifeIn" src="img/knife_hand.webp" alt="" aria-hidden="true" decoding="async">
+  <div id="stage" aria-hidden="true">
+   <div class="G" id="stageIn">
+    <img class="L" id="Lc0" src="img/L_c0.webp" alt="">
+    <div class="G" id="halves">
+      <img class="L" id="Lbot" src="img/L_bot.webp" alt="">
+      <img class="L" id="Lbotchoc" src="img/L_botchoc.webp" alt="">
+      <div class="G" id="lidWrap"><img class="L" id="Llid" src="img/L_lid.webp" alt=""></div>
+      <div class="G" id="scoops">
+        <img class="L" id="LscoopL" src="img/L_scoopL.webp" alt="">
+        <img class="L" id="LscoopR" src="img/L_scoopR.webp" alt="">
+      </div>
+      <img class="L" id="Ltop" src="img/L_top.webp" alt="">
+    </div>
+    <img class="L" id="Lc3" src="img/L_c3.webp" alt="">
+    <img class="L" id="Lc4" src="img/L_c4.webp" alt="">
+    <img class="L" id="Lc4a" src="img/L_c4.webp" alt="">
+    <img class="L" id="Lc4b" src="img/L_c4.webp" alt="">
+    <div id="glob"></div>
+    <div id="drip"></div>
+    <div id="puddle"></div>
+    <div id="ooze"></div>
+   </div>
+  </div>
+  <svg id="ribbon" aria-hidden="true">
+    <defs><filter id="ribSoft" x="-20%" y="-5%" width="140%" height="110%"><feGaussianBlur stdDeviation=".6"/></filter>
+      <filter id="ribHi" x="-50%" y="-10%" width="200%" height="120%"><feGaussianBlur stdDeviation="1.6"/></filter></defs>
+    <linearGradient id="ribG" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100" y2="0">
+      <stop offset="0" stop-color="#341709"/><stop offset=".14" stop-color="#5c2f17"/><stop offset=".33" stop-color="#7f4728"/>
+      <stop offset=".52" stop-color="#673418"/><stop offset=".8" stop-color="#4a2310"/><stop offset="1" stop-color="#2e140a"/></linearGradient>
+    <radialGradient id="ribF" cx=".4" cy=".32" r=".7"><stop offset="0" stop-color="#93593a"/><stop offset=".45" stop-color="#5e2f17"/><stop offset="1" stop-color="#36180b"/></radialGradient>
+    <g filter="url(#ribSoft)"><ellipse id="ribFoot" fill="url(#ribF)"/><path id="ribBody" fill="url(#ribG)"/></g>
+    <path id="ribShade" fill="none" stroke="#1a0803" stroke-linecap="round" opacity=".5" filter="url(#ribHi)"/>
+    <path id="ribHi1" fill="none" stroke="#c89872" stroke-linecap="round" opacity=".6" filter="url(#ribHi)"/>
+    <path id="ribHi2" fill="none" stroke="#f3d6bd" stroke-linecap="round" opacity=".42" filter="url(#ribSoft)"/>
+    <path id="ribHi3" fill="none" stroke="#e2b897" stroke-linecap="round" opacity=".22" filter="url(#ribHi)"/>
+  </svg>
+ </div>
+</div>
+
+<footer>
+  <div><div class="logo">FROISSANT</div><small>Flaky outside. Cold within.</small></div>
+  <small>© 2026 Froissant Maison</small>
+</footer>
+<a class="chat" href="#" data-go="5" aria-label="Chat"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h16v11H9l-5 4z"/></svg></a>
+
+<script>
+{
+  const $ = s => document.querySelector(s);
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  // easings
+  const lin = t => t, io = t => (1 - Math.cos(Math.PI * t)) / 2;
+  const out = t => 1 - (1 - t) ** 3, out2 = t => 1 - (1 - t) ** 2, out15 = t => 1 - (1 - t) ** 1.5, in2 = t => t * t, in3 = t => t * t * t;
+  // 0→1 while T goes a→b
+  const R = (T, a, b, e = io) => e(clamp((T - a) / (b - a)));
+  // keyframes [[t, v], [t, v, ease]…]: the ease of a key shapes the segment that arrives at it
+  const K = (keys, T) => {
+    if (T <= keys[0][0]) return keys[0][1];
+    for (let i = 1; i < keys.length; i++) if (T <= keys[i][0]) {
+      const [t0, v0] = keys[i - 1], [t1, v1, e = io] = keys[i];
+      return v0 + (v1 - v0) * e((T - t0) / (t1 - t0));
+    }
+    return keys[keys.length - 1][1];
+  };
+  // transform about a pivot given in % of the element (elements use transform-origin 0 0)
+  const about = (px, py, t) => `translate(${px}%,${py}%) ${t} translate(${-px}%,${-py}%)`;
+  const TUNE = {};
+  const V = (k, d) => (k in TUNE ? TUNE[k] : d);
+
+  /* ---------- the timeline, in seconds of the reference video ---------- */
+  const SPT = 1.6;         // viewport heights of scrolling per second of the reference
+  const TEND = 6.1;
+  const TCUT = 5.55;       // hard cut to the sliced croissant
+  // how far the sections have slid, in viewport heights (hero 0.83, cold 1.05, dipped 1.17, sealed 0.687 tall)
+  const SK = [[0, 0], [.53, 0], [.62, .04, in2], [1.05, .58, lin], [1.43, .83, out2], [1.75, .83], [1.87, .9, lin], [2.4, 1.88, out15],
+              [3.1, 1.88], [3.4, 2.28, in2], [3.75, 2.55, out2], [3.92, 2.55], [4.03, 2.64, in2], [4.4, 3.182, lin], [4.95, 3.737, out15], [9, 3.737]];
+  const TOPS = [0, .83, 1.88, 3.05, 3.737];
+  // the croissant frame: centre (fractions of the viewport), width (fraction of U), rotation (deg) — fitted to the video
+  const XK = [[0, .655], [.27, .647], [.5, .656], [.65, .636], [.95, .576], [1.2, .559], [1.35, .559], [1.85, .561], [2.03, .526],
+              [2.27, .503], [2.42, .486, out2], [2.85, .486], [3.1, .501], [3.6, .504], [3.75, .497], [4.07, .499], [4.2, .509], [4.75, .512],
+              [4.93, .496], [5.3, .496], [5.57, .490]];
+  const YK = [[0, .531], [.27, .540], [.5, .534], [.65, .521], [.95, .490], [1.2, .490], [1.35, .487], [1.85, .496], [2.03, .446],
+              [2.2, .458], [2.33, .494], [2.47, .549], [2.6, .576], [2.8, .591], [3.1, .580], [3.2, .548], [3.27, .513, lin], [3.4, .378, lin],
+              [3.5, .352, out2], [3.6, .368], [3.75, .401], [3.93, .414], [4.13, .379], [4.33, .361], [4.47, .382], [4.6, .426, in2],
+              [4.87, .601, lin], [4.93, .626, out2], [5.27, .626], [5.4, .638], [5.57, .646]];
+  const WK = [[0, .515], [.27, .515], [.5, .55], [.95, .552], [1.2, .56], [1.35, .573], [1.85, .575], [2.3, .56], [2.45, .547], [2.7, .542],
+              [3.0, .553], [3.7, .545], [3.93, .552], [4.2, .57], [4.6, .568], [4.8, .555], [4.93, .532], [5.57, .536]];
+  const RK = [[0, -58.5], [.27, -48.5, lin], [.5, -41, out2], [.65, -31], [.8, -24], [.95, -22], [1.2, -17], [1.35, -15.4], [1.85, -15.4],
+              [2.03, -14], [2.2, -18], [2.42, -27.5], [2.6, -29], [2.75, -29], [2.9, -26], [3.05, -25], [3.2, -21.8], [3.4, -17.5],
+              [3.53, -15.4], [3.67, -12], [3.93, -11.4], [4.13, -9], [4.4, -9.2], [4.6, -7.5], [4.82, -7], [4.95, -10.2], [5.27, -10.5],
+              [5.4, -12.2], [5.57, -12.7]];
+  const RATIO = 939 / 1100;
+  const STOP_T = [0, 1.7, 3.15, 3.95, 5.05, 5.95];   // where the nav links land
+
+  const track = $('#track'), hdr = $('#hdr'), stage = $('#stage'), stageIn = $('#stageIn');
+  const panels = ['hero', 'cold', 'dipped', 'sealed', 'break'].map(id => $('#' + id));
+  const fin = $('#final'), cut = $('#cut'), finalCopy = $('#finalCopy'), plate = $('#break .plate');
+  const L = id => $('#L' + id);
+  const [Lc0, Lbot, Lbotchoc, Llid, LscoopL, LscoopR, Ltop, Lc3, Lc4, Lc4a, Lc4b] =
+    ['c0', 'bot', 'botchoc', 'lid', 'scoopL', 'scoopR', 'top', 'c3', 'c4', 'c4a', 'c4b'].map(L);
+  const halves = $('#halves'), lidWrap = $('#lidWrap'), scoops = $('#scoops');
+  // the lower edge of the top half's crust, in % of the frame: below it is the crumb face, hidden while the croissant is closed
+  const CRUST = [[-5, 26], [4, 26], [8, 27.5], [12, 28.5], [20, 29.5], [30, 30.5], [40, 31.5], [50, 33.5], [60, 36], [70, 40], [80, 44.5], [90, 48.5], [96, 51], [105, 53]];
+  const LIDCLIP = 'polygon(-5% -5%,105% -5%,' + CRUST.slice().reverse().map(([x, y]) => `${x}% ${y + 17}%`).join(',') + ')';
+  const crustClip = dv => 'polygon(-5% -5%,105% -5%,' + CRUST.slice().reverse().map(([x, y]) => `${x}% ${(y + dv).toFixed(2)}%`).join(',') + ')';
+  const glob = $('#glob'), drip = $('#drip'), puddle = $('#puddle'), ooze = $('#ooze');
+  const stream = $('#stream'), knife = $('#knife'), knifeIn = $('#knifeIn'), landShadow = $('#landShadow');
+  const ribbon = $('#ribbon'), ribBody = $('#ribBody'), ribFoot = $('#ribFoot'), ribHi1 = $('#ribHi1'), ribHi2 = $('#ribHi2'), ribHi3 = $('#ribHi3'), ribShade = $('#ribShade'), ribG = $('#ribG');
+  const mblurN = $('#mblurN'), sblurN = $('#sblurN');
+  const copies = [...document.querySelectorAll('.panel .copy')].filter(c => !c.closest('#final'));
+
+  /* ---------- snow and chocolate curls ---------- */
+  const flake = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><g id="arm"><path d="M32 4v56"/><path d="M32 14l-7-7M32 14l7-7M32 50l-7 7M32 50l7 7M32 24l-10-5M32 24l10-5M32 40l-10 5M32 40l10 5"/></g><use href="#arm" transform="rotate(60 32 32)"/><use href="#arm" transform="rotate(120 32 32)"/></svg>';
+  const floaters = [];
+  const addSnow = (id, x, y, s, b) => {
+    const d = document.createElement('div'); d.className = 'snow' + (b ? ' blur' : ''); d.innerHTML = flake;
+    Object.assign(d.style, {left: x + 'vw', top: y + 'vh', width: s + 'vw', height: s + 'vw'});
+    $('#' + id).appendChild(d);
+    floaters.push({el: d, i: panels.indexOf($('#' + id)), par: .25 + Math.random() * .35, r: 0, spin: 40, ph: Math.random() * 6});
+  };
+  [[47, 8, 2.6, 1], [80, 16, 3.2, 0], [86, 40, 3.4, 1], [93, 78, 5.5, 1], [44, 84, 2.4, 0], [3, 30, 3, 1]].forEach(a => addSnow('cold', ...a));
+  [[7, 40, 3.4, 0], [86, 18, 3.4, 0], [15, 12, 2.2, 1], [90, 62, 2.4, 1]].forEach(a => addSnow('dipped', ...a));
+  const curls = {dipped: [[1, 54, 13, -20], [84, 38, 12, 25], [82, 76, 10, -10], [7, 82, 11, 40], [68, 8, 7, 60]],
+                 sealed: [[3, 3, 9, 10], [40, 46, 6, -30], [88, 6, 7, 45]]};
+  for (const [id, list] of Object.entries(curls)) list.forEach(([x, y, w, r], n) => {
+    const im = new Image(); im.src = `img/curl${n % 4}.webp`; im.className = 'curl'; im.alt = '';
+    Object.assign(im.style, {left: x + 'vw', top: y + 'vh', width: w + 'vw'});
+    $('#' + id).appendChild(im);
+    floaters.push({el: im, i: panels.indexOf($('#' + id)), par: n % 2 ? .3 : .55, r, spin: 30, ph: n});
+  });
+
+  /* ---------- scroll length, navigation, smoothing ---------- */
+  const sizeTrack = () => track.style.height = (TEND * SPT * innerHeight + innerHeight) + 'px';
+  sizeTrack(); addEventListener('resize', sizeTrack);
+  document.querySelectorAll('[data-go]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault(); scrollTo({top: STOP_T[+a.dataset.go] * SPT * innerHeight, behavior: 'smooth'});
+  }));
+  const target = () => clamp(scrollY / (SPT * innerHeight), 0, TEND);
+  let Ts = target(), lastNow = performance.now(), lastS = 0;
+
+  /* ---------- geometry ---------- */
+  function stageAt(T, vw, vh, U, mob) {
+    let x = K(XK, T), y = K(YK, T), w = K(WK, T);
+    if (mob) { x = .5 + (x - .534) * .4; y = .63 + (y - .516) * .55; w *= 1.72; }
+    const W = w * U;
+    return {cx: x * vw, cy: y * vh, W, H: W * RATIO, r: K(RK, T)};
+  }
+  // frame fractions → screen px, and back
+  const toScreen = (g, fx, fy) => {
+    const a = g.r * Math.PI / 180, dx = (fx - .5) * g.W, dy = (fy - .5) * g.H;
+    return [g.cx + dx * Math.cos(a) - dy * Math.sin(a), g.cy + dx * Math.sin(a) + dy * Math.cos(a)];
+  };
+  const toLocal = (g, sx, sy) => {
+    const a = -g.r * Math.PI / 180, dx = sx - g.cx, dy = sy - g.cy;
+    return [.5 + (dx * Math.cos(a) - dy * Math.sin(a)) / g.W, .5 + (dx * Math.sin(a) + dy * Math.cos(a)) / g.H];
+  };
+  const show = (el, o) => { el.style.opacity = o; el.style.visibility = o > 0.001 ? 'visible' : 'hidden'; };
+
+  function render(T, now, dt) {
+    const vw = innerWidth, vh = innerHeight, U = Math.min(vw, 1.34 * vh), mob = vw <= 820;
+    const final = T >= TCUT;
+
+    /* sections slide; the last scene is a hard cut */
+    const S = K(SK, T);
+    panels.forEach((p, i) => p.style.transform = `translate3d(0,${(TOPS[i] - S) * vh}px,0)`);
+    fin.style.visibility = final ? 'visible' : 'hidden';
+    const fz = R(T, TCUT, 5.7, out);
+    cut.style.transform = `translateX(-50%) scale(${lerp(1.1, 1, fz)})`;
+    const fc = R(T, 5.52, 5.72, lin);
+    finalCopy.style.opacity = fc; finalCopy.style.filter = fc < 1 ? `blur(${(1 - fc) * 3}px)` : '';
+    finalCopy.style.transform = `translateY(${(1 - fc) * 14}px)`;
+
+    /* vertical motion blur on the headlines while sections move */
+    const sp = Math.abs(S - lastS) * vh; lastS = S;
+    const blur = Math.min(11, sp * .5);
+    mblurN.setAttribute('stdDeviation', `0 ${blur.toFixed(2)}`);
+    copies.forEach(c => c.style.filter = blur > .4 ? 'url(#mblur)' : '');
+
+    /* floaters drift with their section */
+    floaters.forEach(f => {
+      const off = TOPS[f.i] - S, drift = Math.sin(now / 1900 + f.ph) * 6;
+      f.el.style.transform = `translateY(${off * f.par * 45 + drift / vh * 100}vh) rotate(${f.r + off * f.spin + drift * .6}deg)`;
+    });
+    $('#butter').style.transform = `translateY(${lerp(24, 0, R(T, 1.0, 1.4, out))}vh)`;
+    $('#heroShadow').style.opacity = 1 - R(T, .45, .75);
+
+    /* ---------- the croissant ---------- */
+    const g = stageAt(T, vw, vh, U, mob);
+    const bobA = (1 - R(T, 4.5, 4.86)) * (final ? 0 : 1);
+    g.cy += Math.sin(now / 950) * .0045 * vh * bobA;
+    g.r += Math.sin(now / 1400) * .5 * bobA;
+    stage.style.width = g.W + 'px'; stage.style.height = g.H + 'px';
+    stage.style.transform = `translate3d(${g.cx - g.W / 2}px,${g.cy - g.H / 2}px,0) rotate(${g.r}deg)`;
+    show(stage, final ? 0 : 1);
+
+    // 1) the whole croissant becomes two halves, closed, in place…
+    const press = R(T, V('prA', 3.8), V('prB', 3.92));   // (5) the top presses shut
+    const swap = V('swap', .48), xf = V('xf', .04);
+    const rel = R(T, V('relA', .5), V('relB', .95));
+    // (the closed pose was fitted so the two halves cover the whole croissant's outline)
+    halves.style.transform = about(50, 50, `scale(${lerp(V('hs0', 1.006), 1, rel)}) rotate(${lerp(V('hr0', 4.29), 0, rel)}deg) translate(${lerp(V('hx0', -1.51), 0, rel)}%,${lerp(V('hy0', -15.55), 0, rel)}%)`);
+    const sw = R(T, swap - xf / 2, swap + xf / 2, lin);
+    show(Lc0, 1 - sw);
+    show(halves, press < .9 ? sw : 0);
+    show(Lbot, 1);
+    const shade = 1 - R(T, V('shA', .6), V('shB', .9));
+    Lbot.style.filter = shade > .01 && T < 1.5 ? `brightness(${1 - V('shK', .28) * shade}) saturate(${1 + .3 * shade})` : '';
+
+    // 2) …the top hinges open at its back end like a clam, lifts clear, tips towards us to show its crumb, and becomes the lid
+    const flipOut = R(T, V('fA', .8), V('fB', .865), in2), flipIn = R(T, V('iA', .835), V('iB', .9), out2);
+    const TB = V('TB', 2.04);   // the lid turns back into the crust-up top as it comes down on the scoops
+    const back = R(T, TB + .01, TB + .03, lin), down = R(T, TB, TB + V('dn', .16), out);
+    if (T < TB) {
+      const ta = K(V('TA', [[swap, 2.58], [.6, 9, out2], [.7, 6], [.8, -2]]), T);
+      const ty = K(V('TY', [[swap, 33.24], [.58, 32, lin], [.7, 18], [.8, -2]]), T);
+      const tx = K(V('TX', [[swap, 0], [.8, 3]]), T);
+      const sc = K(V('TS', [[swap, 1], [.8, .95]]), T);
+      Ltop.style.transform = `translate(${tx}%,${ty}%) ${about(V('px', 95), V('py', 50), `rotate(${ta}deg)`)} ${about(50, 12, `scale(${sc},${sc * lerp(1, .45, flipOut)})`)}`;
+      const reveal = R(T, V('rvA', .7), V('rvB', .82), lin);
+      Ltop.style.clipPath = reveal < 1 ? crustClip(reveal * 16) : 'none';
+      show(Ltop, 1 - R(T, V('foA', .845), V('foB', .865), lin));
+    } else {
+      // …and later comes back crust-up and settles on the scoops
+      const cr = R(T, V('crA', 2.08), V('crB', 2.32), io);
+      Ltop.style.clipPath = crustClip(lerp(16, V('crE', 1.5), cr));
+      Ltop.style.transform = `translate(0,${lerp(V('d0', 9), 13, down) + 5.5 * press}%) ${about(50, 4, `scale(1,${lerp(V('ds0', .7), 1, down)})`)}`;
+      show(Ltop, R(T, TB, TB + .02, lin));
+    }
+    show(Llid, R(T, V('fiA', .832), V('fiB', .852), lin) * (1 - back));
+    Llid.style.transform = about(50, 7, `scale(1,${lerp(V('l0', .55), 1, flipIn) * lerp(1, .85, back)})`);
+    // the lid hangs low and nearly face-on, swings open like a clam (hinged at the back), and later shuts on the scoops
+    const LP = V('LP', [[.83, 9.9, 3.5, .19, .95, 1.24], [1.0, 10.4, 5, 2.2, .94, 1.22], [1.32, 12.84, 21.1, 26.3, .83, 1.06], [1.84, 12.85, 19.9, 26.8, .83, 1.05], [1.92, 12.6, 19.5, 25.5, .84, 1.04], [2.03, 1.06, 11.7, -3, .956, .86]]);
+    const lp = [1, 2, 3, 4, 5].map(i => K(LP.map(k => [k[0], k[i]]), T));
+    lidWrap.style.transform = `translate(${lp[0]}%,${lp[1]}%) ${about(50, 28, `rotate(${lp[2]}deg) scale(${lp[3]},${lp[4]})`)}`;
+
+    // 3) the ice cream drops in from above the screen as one big soft blob and lands as two scoops
+    const big = lerp(1.32, 1, R(T, 1.95, 2.25));
+    const BLOB = V('BLOB', [[1.24, -.66], [1.3, -.55, lin], [1.367, -.46, lin], [1.433, -.32, lin], [1.5, -.19, lin], [1.567, -.08, lin], [1.62, 0, out2]]);
+    const fy = K(BLOB, T) * vh / g.H * 100;                 // % of the frame
+    const st = 1 - R(T, V('stA', 1.5), V('stB', 1.6));      // stretched while it flies
+    const sq = R(T, V('sqA', 1.56), V('sqB', 1.72), lin), q = Math.sin(Math.PI * sq) * (1 - sq * .4);
+    const ss = big * V('ssc', 1.05);
+    const scoopT = (px, py) => `translate(${V('sox', -5)}%,${fy}%) ${about(px, py, `scale(${ss * (1 + .05 * st + .1 * q)},${ss * (1 - .1 * st - .16 * q)})`)}`;
+    LscoopL.style.transform = scoopT(35, 67); LscoopR.style.transform = scoopT(58, 74);
+    const scoopOn = T >= 1.24 ? 1 : 0;
+    show(LscoopL, scoopOn); show(LscoopR, scoopOn);
+    const sb = scoopOn && fy < -.5 ? V('sbl', 4) : 0;
+    sblurN.setAttribute('stdDeviation', `${(sb * .3).toFixed(1)} ${sb.toFixed(1)}`);
+    scoops.style.filter = sb > .5 ? 'url(#sblur)' : '';
+    // the chocolate base appears under them
+    show(Lbotchoc, R(T, 1.72, 1.84));
+    const nx = K(V('NX', [[1.0, 1], [1.3, .87], [1.95, .87], [2.15, 1]]), T);
+    Lbot.style.transform = Lbotchoc.style.transform = nx < 1 ? about(2, 70, `scale(${nx},1)`) : '';
+
+    // 4) chocolate pours: the stream lands on the lid's ridge, pools there and spreads sideways,
+    //    while a thick glossy ribbon runs down the front of the lid onto the scoops and the base
+    const pe = R(T, V('poA', 2.84), V('poB', 3.55), out2);
+    const poolOn = T >= 2.8 && press < .9;
+    show(Lc3, poolOn ? 1 - press : 0);
+    if (poolOn) {
+      const cx = 62 - 12 * pe, rx = (2.5 + 26 * pe) / .79, ry = (4 + 15 * pe) / .79;
+      const m = `radial-gradient(ellipse ${rx.toFixed(1)}% ${ry.toFixed(1)}% at ${cx.toFixed(1)}% 22%,#000 58%,transparent 100%)`;
+      Lc3.style.webkitMaskImage = Lc3.style.maskImage = m;
+      Lc3.style.clipPath = LIDCLIP;
+    }
+    Lc3.style.transform = `translate(0,${press * 5.5}%)`;
+    // 5) the top presses shut: the chocolate is pushed inside (→ c4)
+    scoops.style.transform = press > 0 ? about(50, 72, `scale(${1 + .05 * press},${1 - .18 * press})`) : '';
+    stageIn.style.transform = `scale(${1 + .02 * Math.sin(Math.PI * press)},${1 - .05 * Math.sin(Math.PI * press)})`;
+
+    const g1 = R(T, 2.64, 2.8, out2) * (1 - R(T, 3.1, 3.4));
+    glob.style.opacity = g1 > .02 ? 1 : 0;
+    glob.style.transform = `translate(-50%,-35%) scale(${1.3 * g1 * (1 + .25 * pe)},${1.3 * g1 * (.8 - .3 * pe)})`;
+
+    const [ix, iy] = toScreen(g, V('imX', .63), V('imY', .17));
+    const head = R(T, 2.46, 2.67, in2), tail = R(T, 3.7, 3.8, in2);
+    if (head > 0 && tail < 1 && !final) {
+      const sw = .034 * U * lerp(1, .55, R(T, 3.0, 3.6)), top = tail * iy, bot = head * iy + (head >= 1 ? .01 * g.H : 0);
+      stream.style.opacity = 1;
+      stream.style.width = sw + 'px';
+      stream.style.height = Math.max(0, bot - top) + 'px';
+      stream.style.transform = `translate3d(${ix - sw / 2 + Math.sin(now / 140) * .6}px,${top}px,0) skewX(${Math.sin(now / 260) * 1.2}deg)`;
+      stream.style.clipPath = 'polygon(0 0,100% 0,86% 100%,14% 100%)';
+    } else stream.style.opacity = 0;
+
+    const rl = R(T, V('rbA', 2.72), V('rbB', 3.13), lin), rf = 1 - R(T, 3.8, 3.87, lin), rtop = R(T, 3.72, 3.88, in2);
+    if (rl > .03 && rf > 0 && !final) {
+      const [x0, y0] = toScreen(g, V('imX', .63), V('imY', .17) + .01), Lm = V('rbL', .53) * g.H, len = rl * Lm, w0 = V('rbW', .13) * g.W;
+      const foot = R(T, 3.1, 3.6, out), thin = 1 - .2 * R(T, 3.25, 3.75);
+      const ss = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+      // straight down, leaning a little to the right over the lid's front face; a wide sheet on the lid, narrower once it falls past its edge
+      const cxs = u => x0 + g.W * V('rbX', .05) * ss(u / .3) + Math.sin(now / 330 + u * 5) * .5;
+      const hws = u => w0 / 2 * thin * (.85 + .45 * ss(u / .08) - .38 * ss((u - .3) / .14) + .1 * ss((u - .62) / .2) + .04 * Math.sin(u * 11 + now / 520))
+        * (rl < 1 ? 1 + .22 * ss((u * Lm - len + .07 * Lm) / (.07 * Lm)) : 1);
+      const N = 30, L = [], Rr = [], C = [];
+      for (let k = 0; k <= N; k++) {
+        const v = len * (rtop * .32 + (1 - rtop * .32) * k / N), u = v / Lm, cx = cxs(u), hw = hws(u);
+        L.push([cx - hw, y0 + v]); Rr.push([cx + hw, y0 + v]); C.push([cx, y0 + v, hw]);
+      }
+      const f = ([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`, hwE = C[N][2];
+      const hw0 = C[0][2];
+      ribBody.setAttribute('d', `M${f(L[0])} L${L.slice(1).map(f).join(' L')} A${hwE.toFixed(1)} ${(hwE * .9).toFixed(1)} 0 0 0 ${f(Rr[N])} L${Rr.slice(0, N).reverse().map(f).join(' L')} A${hw0.toFixed(1)} ${(hw0 * .55).toFixed(1)} 0 0 0 ${f(L[0])} Z`);
+      const gx = x0 + g.W * .02, gw = w0 * .75;
+      ribG.setAttribute('x1', (gx - gw).toFixed(1)); ribG.setAttribute('x2', (gx + gw).toFixed(1));
+      const line = (dx, a = 0, b = N) => 'M' + C.slice(a, b + 1).map(([x, y, hw]) => `${(x + dx * hw).toFixed(1)} ${y.toFixed(1)}`).join(' L');
+      ribHi1.setAttribute('d', line(-.4, 1)); ribHi1.setAttribute('stroke-width', (w0 * .14).toFixed(1));
+      ribHi2.setAttribute('d', line(-.52, 1, N - 1)); ribHi2.setAttribute('stroke-width', (w0 * .05).toFixed(1));
+      ribHi3.setAttribute('d', line(.15, 2, N - 2)); ribHi3.setAttribute('stroke-width', (w0 * .1).toFixed(1));
+      ribShade.setAttribute('d', line(.6, 1)); ribShade.setAttribute('stroke-width', (w0 * .22).toFixed(1));
+      const [fx, fy] = C[N], frx = w0 / 2 * (.9 + .7 * foot);
+      ribFoot.setAttribute('cx', (fx - .1 * frx * foot).toFixed(1)); ribFoot.setAttribute('cy', (fy - .05 * frx).toFixed(1));
+      ribFoot.setAttribute('rx', (rl >= 1 ? frx : 0).toFixed(1)); ribFoot.setAttribute('ry', (frx * .42).toFixed(1));
+      ribbon.style.opacity = rf;
+      const hiOn = rl > .2 ? '' : 'none';
+      ribHi1.style.display = ribHi2.style.display = ribHi3.style.display = ribShade.style.display = hiOn;
+    } else ribbon.style.opacity = 0;
+
+    // 6) it sinks onto the plate, a drip stretching under it, and lands with a small squash
+    const pressDone = T >= 3.78;
+    const land = R(T, 4.86, 5.0, lin);
+    if (pressDone && !final) {      // (during the cut it stays underneath, filling the gap between the two halves)
+      show(Lc4, Math.min(1, press * 1.2)); Lc4.style.transform = `translate(0,${(press - 1) * 5.5}%)`;
+    } else show(Lc4, 0);
+    if (land > 0) stageIn.style.transform = `scale(${1 + .015 * Math.sin(Math.PI * land)},${1 - .035 * Math.sin(Math.PI * land)})`;
+    const dl = 18 * R(T, 4.36, 4.82, in2) * (1 - R(T, 4.84, 4.92, lin));
+    drip.style.opacity = dl > .3 ? 1 : 0; drip.style.height = dl + '%';
+    const pd = R(T, 4.84, 4.98, out);
+    puddle.style.width = 7 * pd + '%'; puddle.style.height = 2.4 * pd + '%';
+
+    // the plate, measured on the video against the resting croissant: rim 1.5 W wide and 0.44 W deep, centred 0.164 W below it,
+    // with 0.075 W of side wall showing in front (on a phone it is capped to 1.36 screen widths)
+    const pk = vw + 'x' + vh;
+    if (plate.dataset.k !== pk) {
+      const gp = stageAt(5.0, vw, vh, U, mob), ps = Math.min(1, 1.36 * vw / (1.5 * gp.W));
+      const prx = .7503 * gp.W * ps, pry = .2188 * gp.W * ps, pwl = .075 * gp.W * ps, pcx = gp.cx + .001 * gp.W, pcy = gp.cy + .164 * gp.W;
+      plate.style.left = pcx - prx + 'px'; plate.style.top = pcy - pry + 'px';
+      plate.style.width = 2 * prx + 'px'; plate.style.height = 2 * pry + pwl + 'px';
+      plate.style.setProperty('--wall', pwl.toFixed(2) + 'px'); plate.style.setProperty('--rim', Math.max(1.5, .0095 * gp.W * ps).toFixed(2) + 'px');
+      plate.dataset.k = pk;
+    }
+    // the plate gets a soft contact shadow as the croissant comes down
+    const gl = stageAt(4.88, vw, vh, U, mob);
+    const [bx, by] = toScreen(gl, .52, .9);
+    const lsS = R(T, 4.5, 4.88, in2);
+    landShadow.style.opacity = lsS * (final ? 0 : 1);
+    landShadow.style.width = gl.W * lerp(1.15, .95, lsS) + 'px'; landShadow.style.height = gl.H * .16 + 'px';
+    landShadow.style.left = bx - gl.W * lerp(1.15, .95, lsS) / 2 + 'px'; landShadow.style.top = by - gl.H * .08 + 'px';
+
+    // 7) the knife: fades in at the top right, then slices down through the croissant
+    const kv = R(T, 5.08, 5.18, lin), kin = R(T, 5.08, 5.2, out), kc = R(T, 5.2, 5.55, lin);
+    if (kv > 0 && !final) {
+      // (fitted to the video: the blade sits in front of the croissant, its tip on the left of the top, and the knife pushes almost straight down)
+      const tip = [lerp(V('kx0', .33), V('kx1', .265), kc), lerp(V('ky0', .32), V('ky1', .62), kc)];
+      let [tx, ty] = toScreen(g, ...tip);
+      tx += (1 - kin) * .07 * U; ty -= (1 - kin) * .15 * vh;
+      const ang = lerp(V('ka0', 131), V('ka1', 128), kc), rad = ang * Math.PI / 180;
+      // the photo is sized from the croissant (tip-to-hand length as in the video) and turned so its blade axis lies at ang
+      const kW = V('kw', 1.02) * g.W, kH = kW * 1557 / 1100, ax = .0097 * kW, ay = .9924 * kH;
+      const kd = ang - 130.5, kr = kd * Math.PI / 180;
+      knife.style.width = kW + 'px'; knife.style.height = kH + 'px';
+      knife.style.transform = `translate(${tx - (ax * Math.cos(kr) - ay * Math.sin(kr))}px,${ty - (ax * Math.sin(kr) + ay * Math.cos(kr))}px) rotate(${kd}deg)`;
+      knife.style.opacity = kv;
+      // below the crust's top the blade reads darker, as in the video (in its shadow / smeared with chocolate), fading back to steel late in the cut:
+      // walk up the blade from the tip to where it crosses the croissant's top edge (SURF, frame x .15 → .65), then mask a darkened copy to that part
+      knifeIn.style.width = kW + 'px'; knifeIn.style.height = kH + 'px'; knifeIn.style.transform = knife.style.transform;
+      const SURF = [.325, .301, .302, .282, .25, .248, .252, .227, .211, .222, .244];
+      const ySurf = x => { const u = Math.min(9.999, Math.max(0, (x - .15) / .05)), i = Math.floor(u); return SURF[i] + (SURF[i + 1] - SURF[i]) * (u - i); };
+      let depth = 0;
+      for (let L = 0; L < .7 * g.W; L += 1.5) {
+        const q = toLocal(g, tx - Math.cos(rad) * L, ty - Math.sin(rad) * L);
+        if (q[1] <= ySurf(q[0])) { depth = L; break; }
+      }
+      const dk = .88 * kv * (1 - R(T, 5.42, 5.52, io));
+      if (depth > 1.5 && dk > 0) {
+        // mask edge runs along the crust (perpendicular to the croissant's own "down"), written in the photo's unrotated frame
+        const th = 180 + g.r - kd, tr = th * Math.PI / 180, gx = Math.sin(tr), gy = -Math.cos(tr);
+        const Lg = kW * Math.abs(gx) + kH * Math.abs(gy), ua = 130.5 * Math.PI / 180;
+        const ex = ax - Math.cos(ua) * depth, ey = ay - Math.sin(ua) * depth;
+        const pos = (((ex - kW / 2) * gx + (ey - kH / 2) * gy) / Lg + .5) * 100, e = 6 / Lg * 100;
+        knifeIn.style.webkitMaskImage = knifeIn.style.maskImage = `linear-gradient(${th.toFixed(2)}deg,transparent ${(pos - e).toFixed(3)}%,#000 ${(pos + e).toFixed(3)}%)`;
+        knifeIn.style.opacity = dk;
+      } else knifeIn.style.opacity = 0;
+      // the croissant splits along the blade, opening a little as it goes in
+      const dir = [Math.cos(rad), Math.sin(rad)], far = 3 * g.W;
+      const A = toLocal(g, tx - dir[0] * far, ty - dir[1] * far), B = toLocal(g, tx + dir[0] * far, ty + dir[1] * far);
+      if (T >= 5.2) {
+        const p = v => (v * 100).toFixed(2) + '%';
+        Lc4a.style.clipPath = `polygon(${p(A[0])} ${p(A[1])},${p(B[0])} ${p(B[1])},-300% ${p(B[1])},-300% ${p(A[1])})`;
+        Lc4b.style.clipPath = `polygon(${p(A[0])} ${p(A[1])},${p(B[0])} ${p(B[1])},400% ${p(B[1])},400% ${p(A[1])})`;
+        const o = 1.4 * kc;
+        Lc4a.style.transform = about(tip[0] * 100, tip[1] * 100, `rotate(${-o}deg)`);
+        Lc4b.style.transform = about(tip[0] * 100, tip[1] * 100, `rotate(${o}deg)`);
+        show(Lc4a, 1); show(Lc4b, 1);
+        // the whole croissant shows only in a thin band along the cut, so the opening reads as crumb, not background
+        const ax_ = A[0] * g.W, ay_ = A[1] * g.H, bx_ = B[0] * g.W, by_ = B[1] * g.H, ln = Math.hypot(bx_ - ax_, by_ - ay_);
+        const nx = -(by_ - ay_) / ln * .035 * g.W, ny = (bx_ - ax_) / ln * .035 * g.W;
+        const q = (x, y) => `${(x / g.W * 100).toFixed(2)}% ${(y / g.H * 100).toFixed(2)}%`;
+        Lc4.style.clipPath = `polygon(${q(ax_ + nx, ay_ + ny)},${q(bx_ + nx, by_ + ny)},${q(bx_ - nx, by_ - ny)},${q(ax_ - nx, ay_ - ny)})`;
+      } else { show(Lc4a, 0); show(Lc4b, 0); Lc4.style.clipPath = ''; }
+      const oz = R(T, 5.4, 5.56, out);
+      ooze.style.left = (A[0] + (B[0] - A[0]) * (.86 - A[1]) / (B[1] - A[1])) * 100 + '%'; ooze.style.top = '86%';
+      ooze.style.width = 10 * oz + '%'; ooze.style.height = 6 * oz + '%';
+    } else {
+      knife.style.opacity = knifeIn.style.opacity = 0; show(Lc4a, 0); show(Lc4b, 0); Lc4.style.clipPath = ''; ooze.style.width = ooze.style.height = 0;
+    }
+
+    /* header colour + active link follow the section under it */
+    let cur = 0;
+    TOPS.forEach((t, i) => { if (t - S <= .045) cur = i; });
+    hdr.classList.toggle('dark', !final && (cur === 2 || cur === 3));
+    const act = final ? 3 : cur;
+    document.querySelectorAll('nav a').forEach(a => a.classList.toggle('active', +a.dataset.go === act && act > 0));
+  }
+
+  function frame(now) {
+    const dt = Math.min(.1, (now - lastNow) / 1000); lastNow = now;
+    const tg = target();
+    Ts += (tg - Ts) * (1 - Math.exp(-dt * 7));
+    if (Math.abs(tg - Ts) < 1e-4) Ts = tg;
+    render(Ts, now, dt);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  // for screenshots / debugging: render a given moment of the reference immediately
+  window.froissant = {seek: T => { Ts = T; scrollTo(0, T * SPT * innerHeight); render(T, performance.now(), 0); }, tune: o => Object.assign(TUNE, o)};
+}
+</script>
+</body>
+</html>
