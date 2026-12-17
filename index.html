@@ -92,6 +92,9 @@
   #stage .G,#stage .L{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0}
   #stage .L{opacity:0;will-change:transform,opacity}
   #stageIn{transform-origin:50% 92% !important}
+  /* the cut halves are clipped by rotated boxes (moved on the GPU), not by a clip-path that would repaint them every frame */
+  #stage .cutC{position:absolute;left:0;top:0;overflow:hidden;transform-origin:0 0;will-change:transform}
+  #stage .cutI{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
   #glob{position:absolute;left:63%;top:17%;width:19%;height:14%;opacity:0;transform-origin:50% 30%;
     border-radius:52% 48% 44% 56%/58% 62% 38% 42%;
     background:radial-gradient(ellipse 26% 20% at 36% 28%,rgba(255,224,196,.6),transparent 72%),radial-gradient(ellipse 60% 70% at 50% 38%,#6d3d22 0%,#4b2614 52%,#2a1208 100%);
@@ -136,8 +139,6 @@
 <body>
 <!-- vertical motion blur, driven from the script -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <filter id="mblur" x="-2%" y="-25%" width="104%" height="150%"><feGaussianBlur id="mblurN" stdDeviation="0 0"/></filter>
-  <filter id="sblur" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur id="sblurN" stdDeviation="0 0"/></filter>
 </svg>
 
 <header id="hdr">
@@ -240,8 +241,9 @@
     </div>
     <img class="L" id="Lc3" src="img/L_c3.webp" alt="">
     <img class="L" id="Lc4" src="img/L_c4.webp" alt="">
-    <img class="L" id="Lc4a" src="img/L_c4.webp" alt="">
-    <img class="L" id="Lc4b" src="img/L_c4.webp" alt="">
+    <div class="cutC" id="bandC"><div class="cutI" id="bandI"><img class="L" id="Lband" src="img/L_c4.webp" alt=""></div></div>
+    <div class="G" id="Lc4aR"><div class="cutC" id="Lc4aC"><div class="cutI" id="Lc4aI"><img class="L" id="Lc4a" src="img/L_c4.webp" alt=""></div></div></div>
+    <div class="G" id="Lc4bR"><div class="cutC" id="Lc4bC"><div class="cutI" id="Lc4bI"><img class="L" id="Lc4b" src="img/L_c4.webp" alt=""></div></div></div>
     <div id="glob"></div>
     <div id="drip"></div>
     <div id="puddle"></div>
@@ -323,6 +325,7 @@
   const panels = ['hero', 'cold', 'dipped', 'sealed', 'break'].map(id => $('#' + id));
   const fin = $('#final'), cut = $('#cut'), finalCopy = $('#finalCopy'), plate = $('#break .plate');
   const L = id => $('#L' + id);
+  const Lband = $('#Lband'), bandC = $('#bandC'), bandI = $('#bandI'), Lc4aR = $('#Lc4aR'), Lc4bR = $('#Lc4bR'), Lc4aC = $('#Lc4aC'), Lc4aI = $('#Lc4aI'), Lc4bC = $('#Lc4bC'), Lc4bI = $('#Lc4bI');
   const [Lc0, Lbot, Lbotchoc, Llid, LscoopL, LscoopR, Ltop, Lc3, Lc4, Lc4a, Lc4b] =
     ['c0', 'bot', 'botchoc', 'lid', 'scoopL', 'scoopR', 'top', 'c3', 'c4', 'c4a', 'c4b'].map(L);
   const halves = $('#halves'), lidWrap = $('#lidWrap'), scoops = $('#scoops');
@@ -333,7 +336,6 @@
   const glob = $('#glob'), drip = $('#drip'), puddle = $('#puddle'), ooze = $('#ooze');
   const stream = $('#stream'), knife = $('#knife'), knifeIn = $('#knifeIn'), landShadow = $('#landShadow');
   const ribbon = $('#ribbon'), ribBody = $('#ribBody'), ribFoot = $('#ribFoot'), ribHi1 = $('#ribHi1'), ribHi2 = $('#ribHi2'), ribHi3 = $('#ribHi3'), ribShade = $('#ribShade'), ribG = $('#ribG');
-  const mblurN = $('#mblurN'), sblurN = $('#sblurN');
   const copies = [...document.querySelectorAll('.panel .copy')].filter(c => !c.closest('#final'));
 
   /* ---------- snow and chocolate curls ---------- */
@@ -363,7 +365,8 @@
     e.preventDefault(); scrollTo({top: STOP_T[+a.dataset.go] * SPT * innerHeight, behavior: 'smooth'});
   }));
   const target = () => clamp(scrollY / (SPT * innerHeight), 0, TEND);
-  let Ts = target(), lastNow = performance.now(), lastS = 0;
+  let Ts = target(), lastNow = performance.now(), lastS = 0, lastBlur = '';
+  const butter = $('#butter'), heroShadow = $('#heroShadow'), navLinks = [...document.querySelectorAll('nav a')];
 
   /* ---------- geometry ---------- */
   function stageAt(T, vw, vh, U, mob) {
@@ -383,6 +386,7 @@
   };
   const show = (el, o) => { el.style.opacity = o; el.style.visibility = o > 0.001 ? 'visible' : 'hidden'; };
 
+  let stageK = '', stageW = 1, knifeK = '';
   function render(T, now, dt) {
     const vw = innerWidth, vh = innerHeight, U = Math.min(vw, 1.34 * vh), mob = vw <= 820;
     const final = T >= TCUT;
@@ -400,24 +404,32 @@
     /* vertical motion blur on the headlines while sections move */
     const sp = Math.abs(S - lastS) * vh; lastS = S;
     const blur = Math.min(11, sp * .5);
-    mblurN.setAttribute('stdDeviation', `0 ${blur.toFixed(2)}`);
-    copies.forEach(c => c.style.filter = blur > .4 ? 'url(#mblur)' : '');
+    // (a CSS blur runs on the GPU; the old SVG filter was re-drawn on the CPU every frame while scrolling)
+    const bf = blur > .6 ? `blur(${(blur * .28).toFixed(1)}px)` : '';
+    if (bf !== lastBlur) { lastBlur = bf; copies.forEach(c => c.style.filter = bf); }
 
     /* floaters drift with their section */
     floaters.forEach(f => {
       const off = TOPS[f.i] - S, drift = Math.sin(now / 1900 + f.ph) * 6;
       f.el.style.transform = `translateY(${off * f.par * 45 + drift / vh * 100}vh) rotate(${f.r + off * f.spin + drift * .6}deg)`;
     });
-    $('#butter').style.transform = `translateY(${lerp(24, 0, R(T, 1.0, 1.4, out))}vh)`;
-    $('#heroShadow').style.opacity = 1 - R(T, .45, .75);
+    butter.style.transform = `translateY(${lerp(24, 0, R(T, 1.0, 1.4, out))}vh)`;
+    heroShadow.style.opacity = 1 - R(T, .45, .75);
 
     /* ---------- the croissant ---------- */
     const g = stageAt(T, vw, vh, U, mob);
     const bobA = (1 - R(T, 4.5, 4.86)) * (final ? 0 : 1);
     g.cy += Math.sin(now / 950) * .0045 * vh * bobA;
     g.r += Math.sin(now / 1400) * .5 * bobA;
-    stage.style.width = g.W + 'px'; stage.style.height = g.H + 'px';
-    stage.style.transform = `translate3d(${g.cx - g.W / 2}px,${g.cy - g.H / 2}px,0) rotate(${g.r}deg)`;
+    // the stage keeps one fixed size per viewport (its largest) and is scaled, so its images are not redrawn every frame
+    const sk = vw + 'x' + vh;
+    if (stageK !== sk) {
+      stageK = sk; stageW = 0;
+      for (let t = 0; t <= TEND; t += .01) stageW = Math.max(stageW, stageAt(t, vw, vh, U, mob).W);
+      stage.style.width = stageW + 'px'; stage.style.height = stageW * RATIO + 'px';
+    }
+    const gs = g.W / stageW;
+    stage.style.transform = `translate3d(${g.cx - stageW / 2}px,${g.cy - stageW * RATIO / 2}px,0) rotate(${g.r}deg) scale(${gs})`;
     show(stage, final ? 0 : 1);
 
     // 1) the whole croissant becomes two halves, closed, in place…
@@ -471,9 +483,7 @@
     LscoopL.style.transform = scoopT(35, 67); LscoopR.style.transform = scoopT(58, 74);
     const scoopOn = T >= 1.24 ? 1 : 0;
     show(LscoopL, scoopOn); show(LscoopR, scoopOn);
-    const sb = scoopOn && fy < -.5 ? V('sbl', 4) : 0;
-    sblurN.setAttribute('stdDeviation', `${(sb * .3).toFixed(1)} ${sb.toFixed(1)}`);
-    scoops.style.filter = sb > .5 ? 'url(#sblur)' : '';
+    // (no motion blur on the falling scoops: a moving blur repaints them every frame and made the drop stutter)
     // the chocolate base appears under them
     show(Lbotchoc, R(T, 1.72, 1.84));
     const nx = K(V('NX', [[1.0, 1], [1.3, .87], [1.95, .87], [2.15, 1]]), T);
@@ -584,12 +594,15 @@
       // the photo is sized from the croissant (tip-to-hand length as in the video) and turned so its blade axis lies at ang
       const kW = V('kw', 1.02) * g.W, kH = kW * 1557 / 1100, ax = .0097 * kW, ay = .9924 * kH;
       const kd = ang - 130.5, kr = kd * Math.PI / 180;
-      knife.style.width = kW + 'px'; knife.style.height = kH + 'px';
-      knife.style.transform = `translate(${tx - (ax * Math.cos(kr) - ay * Math.sin(kr))}px,${ty - (ax * Math.sin(kr) + ay * Math.cos(kr))}px) rotate(${kd}deg)`;
+      // fixed box per viewport (sized for the croissant on the plate), scaled to kW
+      if (knifeK !== sk) { knifeK = sk; const kb = V('kw', 1.02) * stageAt(5.3, vw, vh, U, mob).W; knife.dataset.w = kb;
+        knife.style.width = knifeIn.style.width = kb + 'px'; knife.style.height = knifeIn.style.height = kb * 1557 / 1100 + 'px'; }
+      const ks = kW / +knife.dataset.w;
+      knife.style.transform = `translate(${tx - (ax * Math.cos(kr) - ay * Math.sin(kr))}px,${ty - (ax * Math.sin(kr) + ay * Math.cos(kr))}px) rotate(${kd}deg) scale(${ks})`;
       knife.style.opacity = kv;
       // below the crust's top the blade reads darker, as in the video (in its shadow / smeared with chocolate), fading back to steel late in the cut:
       // walk up the blade from the tip to where it crosses the croissant's top edge (SURF, frame x .15 → .65), then mask a darkened copy to that part
-      knifeIn.style.width = kW + 'px'; knifeIn.style.height = kH + 'px'; knifeIn.style.transform = knife.style.transform;
+      knifeIn.style.transform = knife.style.transform;
       const SURF = [.325, .301, .302, .282, .25, .248, .252, .227, .211, .222, .244];
       const ySurf = x => { const u = Math.min(9.999, Math.max(0, (x - .15) / .05)), i = Math.floor(u); return SURF[i] + (SURF[i + 1] - SURF[i]) * (u - i); };
       let depth = 0;
@@ -611,24 +624,30 @@
       const dir = [Math.cos(rad), Math.sin(rad)], far = 3 * g.W;
       const A = toLocal(g, tx - dir[0] * far, ty - dir[1] * far), B = toLocal(g, tx + dir[0] * far, ty + dir[1] * far);
       if (T >= 5.2) {
-        const p = v => (v * 100).toFixed(2) + '%';
-        Lc4a.style.clipPath = `polygon(${p(A[0])} ${p(A[1])},${p(B[0])} ${p(B[1])},-300% ${p(B[1])},-300% ${p(A[1])})`;
-        Lc4b.style.clipPath = `polygon(${p(A[0])} ${p(A[1])},${p(B[0])} ${p(B[1])},400% ${p(B[1])},400% ${p(A[1])})`;
+        // in the stage's own (unscaled) px: a point on the cut line, its direction, and the normal pointing right
+        const sW = stageW, sH = stageW * RATIO, Px = (A[0] + B[0]) / 2 * sW, Py = (A[1] + B[1]) / 2 * sH;
+        let dx = (B[0] - A[0]) * sW, dy = (B[1] - A[1]) * sH; const dl = Math.hypot(dx, dy); dx /= dl; dy /= dl;
+        let nx = -dy, ny = dx; if (nx < 0) { nx = -nx; ny = -ny; }
+        const phi = Math.atan2(ny, nx), Z = 4 * sW, band = .035 * sW;
+        // a box whose one edge lies on the line (ox, oy: where the box starts, along the normal and the line), and its inverse inside
+        const cutBox = (C, I, ox, oy, w) => {
+          C.style.width = w + 'px'; C.style.height = Z + 'px'; I.style.width = sW + 'px'; I.style.height = sH + 'px';
+          C.style.transform = `translate(${Px}px,${Py}px) rotate(${phi}rad) translate(${ox}px,${oy}px)`;
+          I.style.transform = `translate(${-ox}px,${-oy}px) rotate(${-phi}rad) translate(${-Px}px,${-Py}px)`;
+        };
+        cutBox(Lc4aC, Lc4aI, -Z, -Z / 2, Z); cutBox(Lc4bC, Lc4bI, 0, -Z / 2, Z); cutBox(bandC, bandI, -band, -Z / 2, 2 * band);
         const o = 1.4 * kc;
-        Lc4a.style.transform = about(tip[0] * 100, tip[1] * 100, `rotate(${-o}deg)`);
-        Lc4b.style.transform = about(tip[0] * 100, tip[1] * 100, `rotate(${o}deg)`);
+        Lc4aR.style.transform = about(tip[0] * 100, tip[1] * 100, `rotate(${-o}deg)`);
+        Lc4bR.style.transform = about(tip[0] * 100, tip[1] * 100, `rotate(${o}deg)`);
         show(Lc4a, 1); show(Lc4b, 1);
         // the whole croissant shows only in a thin band along the cut, so the opening reads as crumb, not background
-        const ax_ = A[0] * g.W, ay_ = A[1] * g.H, bx_ = B[0] * g.W, by_ = B[1] * g.H, ln = Math.hypot(bx_ - ax_, by_ - ay_);
-        const nx = -(by_ - ay_) / ln * .035 * g.W, ny = (bx_ - ax_) / ln * .035 * g.W;
-        const q = (x, y) => `${(x / g.W * 100).toFixed(2)}% ${(y / g.H * 100).toFixed(2)}%`;
-        Lc4.style.clipPath = `polygon(${q(ax_ + nx, ay_ + ny)},${q(bx_ + nx, by_ + ny)},${q(bx_ - nx, by_ - ny)},${q(ax_ - nx, ay_ - ny)})`;
-      } else { show(Lc4a, 0); show(Lc4b, 0); Lc4.style.clipPath = ''; }
+        show(Lband, +Lc4.style.opacity); show(Lc4, 0);
+      } else { show(Lc4a, 0); show(Lc4b, 0); show(Lband, 0); }
       const oz = R(T, 5.4, 5.56, out);
       ooze.style.left = (A[0] + (B[0] - A[0]) * (.86 - A[1]) / (B[1] - A[1])) * 100 + '%'; ooze.style.top = '86%';
       ooze.style.width = 10 * oz + '%'; ooze.style.height = 6 * oz + '%';
     } else {
-      knife.style.opacity = knifeIn.style.opacity = 0; show(Lc4a, 0); show(Lc4b, 0); Lc4.style.clipPath = ''; ooze.style.width = ooze.style.height = 0;
+      knife.style.opacity = knifeIn.style.opacity = 0; show(Lc4a, 0); show(Lc4b, 0); show(Lband, 0); ooze.style.width = ooze.style.height = 0;
     }
 
     /* header colour + active link follow the section under it */
@@ -636,13 +655,13 @@
     TOPS.forEach((t, i) => { if (t - S <= .045) cur = i; });
     hdr.classList.toggle('dark', !final && (cur === 2 || cur === 3));
     const act = final ? 3 : cur;
-    document.querySelectorAll('nav a').forEach(a => a.classList.toggle('active', +a.dataset.go === act && act > 0));
+    navLinks.forEach(a => a.classList.toggle('active', +a.dataset.go === act && act > 0));
   }
 
   function frame(now) {
     const dt = Math.min(.1, (now - lastNow) / 1000); lastNow = now;
     const tg = target();
-    Ts += (tg - Ts) * (1 - Math.exp(-dt * 7));
+    Ts += (tg - Ts) * (1 - Math.exp(-dt * 12));
     if (Math.abs(tg - Ts) < 1e-4) Ts = tg;
     render(Ts, now, dt);
     requestAnimationFrame(frame);
